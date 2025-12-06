@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IdeaForge - Transform Ideas into Reality</title>
+  <meta name="description"
+    content="A sophisticated platform for students and builders to create, rate, and refine project ideas">
+  <link rel="stylesheet" href="index.css">
+  <script src="api.js"></script>
+</head>
+
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <a href="#" class="logo" onclick="showPage('home')">IdeaForge</a>
+        <nav class="nav">
+          <a href="#" class="nav-link active" data-page="home" onclick="showPage('home')">Home</a>
+          <a href="#" class="nav-link" data-page="generator" onclick="showPage('generator')">Generate</a>
+          <a href="#" class="nav-link" data-page="rating" onclick="showPage('rating')">Rate</a>
+          <a href="#" class="nav-link" data-page="critique" onclick="showPage('critique')">Critique</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Home Page -->
+  <div id="home" class="page active">
+    <div class="container">
+      <div style="padding: 4rem 0; text-align: center;">
+        <h1 style="margin-bottom: 1rem;">Transform Ideas into Reality</h1>
+        <p class="text-muted" style="font-size: 1.125rem; max-width: 600px; margin: 0 auto 3rem;">
+          Your creative companion for generating, validating, and refining project ideas
+        </p>
+      </div>
+
+      <div class="grid grid-3">
+        <!-- Generate Ideas Card -->
+        <div class="card" onclick="showPage('generator')">
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">✨</div>
+          <h3 class="card-title">Generate Ideas</h3>
+          <p class="card-subtitle">Chaos into concepts</p>
+          <p class="text-muted" style="margin-top: 1rem;">
+            Get AI-powered project ideas tailored to your interests, skill level, and constraints
+          </p>
+        </div>
+
+        <!-- Rate My Idea Card -->
+        <div class="card" onclick="showPage('rating')">
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">📊</div>
+          <h3 class="card-title">Rate My Idea</h3>
+          <p class="card-subtitle">Reality check mode</p>
+          <p class="text-muted" style="margin-top: 1rem;">
+            Get an honest assessment of your idea's feasibility, impact, and market potential
+          </p>
+        </div>
+
+        <!-- Critique My Idea Card -->
+        <div class="card" onclick="showPage('critique')">
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">💡</div>
+          <h3 class="card-title">Critique My Idea</h3>
+          <p class="card-subtitle">Tell me what's wrong, gently</p>
+          <p class="text-muted" style="margin-top: 1rem;">
+            Receive constructive feedback with strengths, weaknesses, and actionable improvements
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Idea Generator Page -->
+  <div id="generator" class="page">
+    <div class="container" style="padding: 3rem 0;">
+      <div style="max-width: 800px; margin: 0 auto;">
+        <h2 style="margin-bottom: 0.5rem;">Generate Ideas</h2>
+        <p class="text-muted" style="margin-bottom: 2rem;">
+          Tell us what you're interested in, and we'll spark some inspiration
+        </p>
+
+        <form id="generatorForm" onsubmit="generateIdeas(event)">
+          <!-- Domain Selection -->
+          <div class="form-group">
+            <label class="form-label">Domain</label>
+            <select class="form-select" id="domain" required>
+              <option value="">Select a domain...</option>
+              <option value="web">Web Development</option>
+              <option value="mobile">Mobile Apps</option>
+              <option value="ai-ml">AI & Machine Learning</option>
+              <option value="blockchain">Blockchain & Web3</option>
+              <option value="iot">IoT & Hardware</option>
+              <option value="game">Game Development</option>
+              <option value="data">Data Science</option>
+              <option value="devtools">Developer Tools</option>
+              <option value="social">Social Impact</option>
+              <option value="creative">Creative & Media</option>
+            </select>
+          </div>
+
+          <!-- Difficulty Slider -->
+          <div class="form-group">
+            <label class="form-label">
+              Difficulty Level
+              <span class="slider-value" id="difficultyValue">Intermediate</span>
+            </label>
+            <div class="slider-container">
+              <input type="range" min="1" max="5" value="3" class="slider" id="difficulty"
+                oninput="updateDifficultyLabel()">
+            </div>
+          </div>
+
+          <!-- Constraints -->
+          <div class="form-group">
+            <label class="form-label">Constraints (Optional)</label>
+            <textarea class="form-textarea" id="constraints"
+              placeholder="e.g., Must be completable in 2 weeks, no backend required, mobile-first..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            Generate Ideas ✨
+          </button>
+        </form>
+
+        <!-- Results -->
+        <div id="generatorResults" style="margin-top: 3rem; display: none;">
+          <h3 style="margin-bottom: 1.5rem;">Your Ideas</h3>
+          <div id="ideaCards" class="grid grid-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rating Page -->
+  <div id="rating" class="page">
+    <div class="container" style="padding: 3rem 0;">
+      <div style="max-width: 900px; margin: 0 auto;">
+        <h2 style="margin-bottom: 0.5rem;">Rate My Idea</h2>
+        <p class="text-muted" style="margin-bottom: 2rem;">
+          Get a comprehensive reality check on your project idea
+        </p>
+
+        <form id="ratingForm" onsubmit="rateIdea(event)">
+          <div class="form-group">
+            <label class="form-label">Describe Your Idea</label>
+            <textarea class="form-textarea" id="ideaDescription" style="min-height: 180px;"
+              placeholder="Explain your project idea in detail. Include the problem you're solving, your target audience, and how it works..."
+              required></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            Rate My Idea 📊
+          </button>
+        </form>
+
+        <!-- Results -->
+        <div id="ratingResults" style="margin-top: 3rem; display: none;">
+          <div class="grid grid-2">
+            <!-- Score Circle -->
+            <div>
+              <div class="score-container">
+                <div class="score-circle">
+                  <svg width="200" height="200" style="transform: rotate(-90deg);">
+                    <circle cx="100" cy="100" r="90" fill="none" stroke="#f0f0f0" stroke-width="12" />
+                    <circle id="scoreCircle" cx="100" cy="100" r="90" fill="none" stroke="#7c3aed" stroke-width="12"
+                      stroke-dasharray="565.48" stroke-dashoffset="565.48" stroke-linecap="round"
+                      style="transition: stroke-dashoffset 1s ease-in-out;" />
+                  </svg>
+                  <div class="score-value" id="overallScore">0</div>
+                  <div class="score-label">Overall</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Category Scores -->
+            <div>
+              <h3 style="margin-bottom: 1.5rem;">Breakdown</h3>
+              <div class="category-scores">
+                <div class="category-item">
+                  <span class="category-name">Feasibility</span>
+                  <div class="category-bar">
+                    <div class="category-fill" id="feasibilityBar" style="width: 0%"></div>
+                  </div>
+                  <span class="category-score" id="feasibilityScore">0</span>
+                </div>
+                <div class="category-item">
+                  <span class="category-name">Innovation</span>
+                  <div class="category-bar">
+                    <div class="category-fill" id="innovationBar" style="width: 0%"></div>
+                  </div>
+                  <span class="category-score" id="innovationScore">0</span>
+                </div>
+                <div class="category-item">
+                  <span class="category-name">Market Need</span>
+                  <div class="category-bar">
+                    <div class="category-fill" id="marketBar" style="width: 0%"></div>
+                  </div>
+                  <span class="category-score" id="marketScore">0</span>
+                </div>
+                <div class="category-item">
+                  <span class="category-name">Scalability</span>
+                  <div class="category-bar">
+                    <div class="category-fill" id="scalabilityBar" style="width: 0%"></div>
+                  </div>
+                  <span class="category-score" id="scalabilityScore">0</span>
+                </div>
+                <div class="category-item">
+                  <span class="category-name">Impact</span>
+                  <div class="category-bar">
+                    <div class="category-fill" id="impactBar" style="width: 0%"></div>
+                  </div>
+                  <span class="category-score" id="impactScore">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Verdict -->
+          <div class="verdict">
+            <p class="verdict-text" id="verdictText"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Critique Page -->
+  <div id="critique" class="page">
+    <div class="container" style="padding: 3rem 0;">
+      <div style="max-width: 900px; margin: 0 auto;">
+        <h2 style="margin-bottom: 0.5rem;">Critique My Idea</h2>
+        <p class="text-muted" style="margin-bottom: 2rem;">
+          Get constructive feedback tailored to your preferred tone
+        </p>
+
+        <form id="critiqueForm" onsubmit="critiqueIdea(event)">
+          <!-- Tone Selector -->
+          <div class="form-group">
+            <label class="form-label">Feedback Tone</label>
+            <div class="tabs">
+              <button type="button" class="tab active" data-tone="soft" onclick="selectTone('soft')">
+                Soft
+              </button>
+              <button type="button" class="tab" data-tone="honest" onclick="selectTone('honest')">
+                Honest
+              </button>
+              <button type="button" class="tab" data-tone="roast" onclick="selectTone('roast')">
+                Roast
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Describe Your Idea</label>
+            <textarea class="form-textarea" id="critiqueDescription" style="min-height: 180px;"
+              placeholder="Share your project idea and any specific concerns you'd like addressed..."
+              required></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            Get Feedback 💡
+          </button>
+        </form>
+
+        <!-- Results -->
+        <div id="critiqueResults" style="margin-top: 3rem; display: none;">
+          <div class="grid grid-2">
+            <!-- Strengths -->
+            <div class="output-panel">
+              <h3>✅ Strengths</h3>
+              <ul id="strengthsList"></ul>
+            </div>
+
+            <!-- Weaknesses -->
+            <div class="output-panel">
+              <h3>⚠️ Weaknesses</h3>
+              <ul id="weaknessesList"></ul>
+            </div>
+
+            <!-- Risks -->
+            <div class="output-panel">
+              <h3>🚨 Risks</h3>
+              <ul id="risksList"></ul>
+            </div>
+
+            <!-- Improvements -->
+            <div class="output-panel">
+              <h3>🎯 Improvements</h3>
+              <ul id="improvementsList"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
