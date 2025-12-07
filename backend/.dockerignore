@@ -1,3 +1,14 @@
+# Ignore frontend files - backend only
+*.html
+*.css
+*.js
+!backend/**/*.py
+app.js
+api.js
+index.html
+index.css
+
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -28,14 +39,10 @@ env/
 # Environment variables
 .env
 .env.local
-.env.*.local
 
 # IDE
 .vscode/
 .idea/
-*.swp
-*.swo
-*~
 
 # OS
 .DS_Store
@@ -44,15 +51,11 @@ Thumbs.db
 # Logs
 *.log
 logs/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
 # Testing
 .pytest_cache/
 .coverage
 htmlcov/
-.tox/
 
 # Database
 *.db
@@ -62,8 +65,14 @@ htmlcov/
 # Docker
 .dockerignore
 
-# Node modules (if any)
-node_modules/
-
 # Vercel
 .vercel
+vercel.json
+
+# Nginx
+nginx/
+
+# Deployment configs
+DEPLOY.md
+README.md
+docker-compose.yml

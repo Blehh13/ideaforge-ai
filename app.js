@@ -1,165 +1,25 @@
-// IdeaForge Frontend - Integrated with Backend API
+// IdeaForge Frontend - Simplified Version (No Auth)
 let currentTone = 'soft';
-let currentUser = null;
 
 // Initialize app
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   updateDifficultyLabel();
-  checkAuthentication();
-  setupEventListeners();
+  updateNavigation();
 });
 
-// Check if user is authenticated
-function checkAuthentication() {
-  if (api.isAuthenticated()) {
-    currentUser = api.getCurrentUser();
-    updateUIForAuthenticatedUser();
-  } else {
-    updateUIForGuestUser();
-  }
-}
-
-// Update UI for authenticated users
-function updateUIForAuthenticatedUser() {
+// Update navigation for no-auth version
+function updateNavigation() {
   const nav = document.querySelector('.nav');
   nav.innerHTML = `
     <a href="#" class="nav-link active" data-page="home" onclick="showPage('home')">Home</a>
     <a href="#" class="nav-link" data-page="generator" onclick="showPage('generator')">Generate</a>
     <a href="#" class="nav-link" data-page="rating" onclick="showPage('rating')">Rate</a>
     <a href="#" class="nav-link" data-page="critique" onclick="showPage('critique')">Critique</a>
-    <a href="#" class="nav-link" data-page="dashboard" onclick="showPage('dashboard')">Dashboard</a>
-    <button class="btn btn-ghost" onclick="handleLogout()">Logout</button>
   `;
-}
-
-// Update UI for guest users
-function updateUIForGuestUser() {
-  const nav = document.querySelector('.nav');
-  nav.innerHTML = `
-    <a href="#" class="nav-link active" data-page="home" onclick="showPage('home')">Home</a>
-    <button class="btn btn-primary" onclick="showAuthModal('login')">Login</button>
-    <button class="btn btn-secondary" onclick="showAuthModal('register')">Sign Up</button>
-  `;
-}
-
-// Setup event listeners
-function setupEventListeners() {
-  // Close modal on outside click
-  window.onclick = function (event) {
-    const modal = document.getElementById('authModal');
-    if (event.target === modal) {
-      modal.style.display = 'none';
-    }
-  };
-}
-
-// Show authentication modal
-function showAuthModal(mode) {
-  const modalHTML = `
-    <div id="authModal" style="display: flex; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center;">
-      <div style="background: var(--color-surface); padding: var(--space-2xl); border-radius: var(--radius-xl); max-width: 400px; width: 90%;">
-        <h2 style="margin-bottom: var(--space-lg);">${mode === 'login' ? 'Login' : 'Sign Up'}</h2>
-        <form id="authForm" onsubmit="handleAuth(event, '${mode}')">
-          ${mode === 'register' ? `
-            <div class="form-group">
-              <label class="form-label">Full Name</label>
-              <input type="text" class="form-input" id="fullName" placeholder="John Doe">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Username</label>
-              <input type="text" class="form-input" id="username" required placeholder="johndoe">
-            </div>
-          ` : ''}
-          <div class="form-group">
-            <label class="form-label">Email</label>
-            <input type="email" class="form-input" id="email" required placeholder="you@example.com">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Password</label>
-            <input type="password" class="form-input" id="password" required placeholder="••••••••" ${mode === 'register' ? 'minlength="8"' : ''}>
-          </div>
-          <div id="authError" style="color: var(--color-error); margin-bottom: var(--space-md); display: none;"></div>
-          <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: var(--space-sm);">
-            ${mode === 'login' ? 'Login' : 'Create Account'}
-          </button>
-          <button type="button" class="btn btn-ghost" style="width: 100%;" onclick="closeAuthModal()">Cancel</button>
-        </form>
-        ${mode === 'login' ? `
-          <p style="text-align: center; margin-top: var(--space-md); color: var(--color-text-secondary);">
-            Don't have an account? <a href="#" onclick="showAuthModal('register')" style="color: var(--color-accent);">Sign up</a>
-          </p>
-        ` : `
-          <p style="text-align: center; margin-top: var(--space-md); color: var(--color-text-secondary);">
-            Already have an account? <a href="#" onclick="showAuthModal('login')" style="color: var(--color-accent);">Login</a>
-          </p>
-        `}
-      </div>
-    </div>
-  `;
-
-  // Remove existing modal if any
-  const existingModal = document.getElementById('authModal');
-  if (existingModal) {
-    existingModal.remove();
-  }
-
-  document.body.insertAdjacentHTML('beforeend', modalHTML);
-}
-
-// Close auth modal
-function closeAuthModal() {
-  const modal = document.getElementById('authModal');
-  if (modal) {
-    modal.remove();
-  }
-}
-
-// Handle authentication
-async function handleAuth(event, mode) {
-  event.preventDefault();
-
-  const email = document.getElementById('email').value;
-  const password = document.getElementById('password').value;
-  const errorDiv = document.getElementById('authError');
-
-  try {
-    if (mode === 'register') {
-      const username = document.getElementById('username').value;
-      const fullName = document.getElementById('fullName').value;
-
-      await api.register(email, username, password, fullName);
-      // Auto-login after registration
-      currentUser = await api.login(email, password);
-    } else {
-      currentUser = await api.login(email, password);
-    }
-
-    closeAuthModal();
-    updateUIForAuthenticatedUser();
-    showPage('home');
-  } catch (error) {
-    errorDiv.textContent = error.message;
-    errorDiv.style.display = 'block';
-  }
-}
-
-// Handle logout
-async function handleLogout() {
-  await api.logout();
-  currentUser = null;
-  updateUIForGuestUser();
-  showPage('home');
 }
 
 // Page Navigation
 function showPage(pageId) {
-  // Check authentication for protected pages
-  const protectedPages = ['generator', 'rating', 'critique', 'dashboard'];
-  if (protectedPages.includes(pageId) && !api.isAuthenticated()) {
-    showAuthModal('login');
-    return;
-  }
-
   // Hide all pages
   document.querySelectorAll('.page').forEach(page => {
     page.classList.remove('active');
@@ -178,11 +38,6 @@ function showPage(pageId) {
       link.classList.add('active');
     }
   });
-
-  // Load page-specific data
-  if (pageId === 'dashboard') {
-    loadDashboard();
-  }
 
   // Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -209,7 +64,7 @@ function selectTone(tone) {
   });
 }
 
-// Generate Ideas (with real API)
+// Generate Ideas (Mock Data)
 async function generateIdeas(event) {
   event.preventDefault();
 
@@ -221,16 +76,43 @@ async function generateIdeas(event) {
   const resultsDiv = document.getElementById('generatorResults');
   const cardsDiv = document.getElementById('ideaCards');
   resultsDiv.style.display = 'block';
-  cardsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating ideas with AI...</div>';
+  cardsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating ideas...</div>';
 
-  try {
-    const response = await api.generateIdeas(domain, difficulty, constraints, 3);
-    displayIdeas(response.ideas);
-  } catch (error) {
-    cardsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
-      Error: ${error.message}. Please try again.
-    </div>`;
-  }
+  // Simulate API delay
+  await new Promise(resolve => setTimeout(resolve, 1500));
+
+  // Generate mock ideas
+  const ideas = generateMockIdeas(domain, difficulty, constraints);
+  displayIdeas(ideas);
+}
+
+function generateMockIdeas(domain, difficulty, constraints) {
+  const domainIdeas = {
+    'web': [
+      { title: 'Real-time Collaboration Tool', hook: 'Work together, seamlessly', tech: ['React', 'WebSocket', 'Node.js'] },
+      { title: 'AI-Powered Content Generator', hook: 'Create content at lightning speed', tech: ['Next.js', 'OpenAI', 'TailwindCSS'] },
+      { title: 'Interactive Learning Platform', hook: 'Learn by doing', tech: ['Vue.js', 'Firebase', 'D3.js'] }
+    ],
+    'mobile': [
+      { title: 'Fitness Tracking App', hook: 'Your personal health companion', tech: ['React Native', 'HealthKit', 'Firebase'] },
+      { title: 'Local Community Marketplace', hook: 'Buy and sell locally', tech: ['Flutter', 'Google Maps', 'Stripe'] },
+      { title: 'Language Learning Game', hook: 'Learn while you play', tech: ['Swift', 'CoreML', 'ARKit'] }
+    ],
+    'ai-ml': [
+      { title: 'Smart Document Analyzer', hook: 'Extract insights from any document', tech: ['Python', 'TensorFlow', 'FastAPI'] },
+      { title: 'Personalized News Curator', hook: 'News that matters to you', tech: ['PyTorch', 'NLP', 'Redis'] },
+      { title: 'AI Code Reviewer', hook: 'Improve code quality automatically', tech: ['GPT-4', 'AST Parser', 'Docker'] }
+    ]
+  };
+
+  const ideas = domainIdeas[domain] || domainIdeas['web'];
+
+  return ideas.map(idea => ({
+    title: idea.title,
+    hook: idea.hook,
+    description: `A ${difficulty === 1 ? 'beginner-friendly' : difficulty === 5 ? 'advanced' : 'intermediate'} project that ${constraints || 'solves real-world problems'}. Perfect for building your portfolio and learning new technologies.`,
+    tech_stack: idea.tech
+  }));
 }
 
 function displayIdeas(ideas) {
@@ -239,21 +121,19 @@ function displayIdeas(ideas) {
     <div class="card" style="cursor: default;">
       <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">${idea.title}</h4>
       <p style="font-size: 0.875rem; color: var(--color-text-tertiary); font-style: italic; margin-bottom: 1rem;">
-        ${idea.hook || 'Your next big project'}
+        ${idea.hook}
       </p>
       <p style="color: var(--color-text-secondary); margin-bottom: 1rem;">
         ${idea.description}
       </p>
-      ${idea.tech_stack && idea.tech_stack.length > 0 ? `
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-          ${idea.tech_stack.map(tech => `<span class="badge">${tech}</span>`).join('')}
-        </div>
-      ` : ''}
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        ${idea.tech_stack.map(tech => `<span class="badge">${tech}</span>`).join('')}
+      </div>
     </div>
   `).join('');
 }
 
-// Rate Idea (with real API)
+// Rate Idea (Mock Data)
 async function rateIdea(event) {
   event.preventDefault();
 
@@ -262,22 +142,34 @@ async function rateIdea(event) {
   // Show loading state
   const resultsDiv = document.getElementById('ratingResults');
   resultsDiv.style.display = 'block';
-  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Analyzing your idea with AI...</div>';
+  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Analyzing your idea...</div>';
 
-  try {
-    const rating = await api.rateIdea(description);
-    displayRating(rating);
-  } catch (error) {
-    resultsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
-      Error: ${error.message}. Please try again.
-    </div>`;
-  }
+  // Simulate API delay
+  await new Promise(resolve => setTimeout(resolve, 2000));
+
+  // Generate mock rating
+  const rating = generateMockRating(description);
+  displayRating(rating);
+}
+
+function generateMockRating(description) {
+  const baseScore = 60 + Math.floor(Math.random() * 30);
+  return {
+    overall_score: baseScore,
+    feasibility_score: baseScore + Math.floor(Math.random() * 20) - 10,
+    innovation_score: baseScore + Math.floor(Math.random() * 20) - 10,
+    market_score: baseScore + Math.floor(Math.random() * 20) - 10,
+    scalability_score: baseScore + Math.floor(Math.random() * 20) - 10,
+    impact_score: baseScore + Math.floor(Math.random() * 20) - 10,
+    verdict: baseScore > 75 ? "Strong idea with solid potential! Focus on execution." :
+      baseScore > 60 ? "Good foundation. Refine your unique value proposition." :
+        "Interesting concept. Consider pivoting or adding differentiation."
+  };
 }
 
 function displayRating(rating) {
   const resultsDiv = document.getElementById('ratingResults');
 
-  // Restore the original HTML structure
   resultsDiv.innerHTML = `
     <div class="grid grid-2">
       <div>
@@ -359,7 +251,6 @@ function animateScore(scoreId, circleId, value) {
   const circumference = 565.48;
   const offset = circumference - (value / 100) * circumference;
 
-  // Animate number
   let current = 0;
   const increment = value / 50;
   const timer = setInterval(() => {
@@ -371,7 +262,6 @@ function animateScore(scoreId, circleId, value) {
     scoreElement.textContent = Math.round(current);
   }, 20);
 
-  // Animate circle
   circleElement.style.strokeDashoffset = offset;
 }
 
@@ -379,12 +269,10 @@ function animateCategory(category, value) {
   const barElement = document.getElementById(`${category}Bar`);
   const scoreElement = document.getElementById(`${category}Score`);
 
-  // Animate bar
   setTimeout(() => {
     barElement.style.width = `${value}%`;
   }, 100);
 
-  // Animate number
   let current = 0;
   const increment = value / 50;
   const timer = setInterval(() => {
@@ -397,7 +285,7 @@ function animateCategory(category, value) {
   }, 20);
 }
 
-// Critique Idea (with real API)
+// Critique Idea (Mock Data)
 async function critiqueIdea(event) {
   event.preventDefault();
 
@@ -406,22 +294,104 @@ async function critiqueIdea(event) {
   // Show loading state
   const resultsDiv = document.getElementById('critiqueResults');
   resultsDiv.style.display = 'block';
-  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating critique with AI...</div>';
+  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating critique...</div>';
 
-  try {
-    const critique = await api.critiqueIdea(description, currentTone);
-    displayCritique(critique);
-  } catch (error) {
-    resultsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
-      Error: ${error.message}. Please try again.
-    </div>`;
-  }
+  // Simulate API delay
+  await new Promise(resolve => setTimeout(resolve, 2000));
+
+  // Generate mock critique
+  const critique = generateMockCritique(description, currentTone);
+  displayCritique(critique);
+}
+
+function generateMockCritique(description, tone) {
+  const critiques = {
+    soft: {
+      strengths: [
+        "Shows promise and creative thinking",
+        "Addresses a real user need",
+        "Good foundation to build upon",
+        "Demonstrates understanding of the problem space"
+      ],
+      weaknesses: [
+        "Could benefit from more specific details",
+        "Market research would strengthen the proposal",
+        "Consider exploring alternative approaches",
+        "Technical implementation needs more clarity"
+      ],
+      risks: [
+        "Competition might be stronger than expected",
+        "User adoption could take time",
+        "Resource requirements might increase",
+        "Market timing needs careful consideration"
+      ],
+      improvements: [
+        "Add concrete metrics for success",
+        "Define your unique value proposition",
+        "Create a minimum viable product plan",
+        "Research your target audience more deeply"
+      ]
+    },
+    honest: {
+      strengths: [
+        "Solid core concept with potential",
+        "Addresses a genuine pain point",
+        "Feasible with current technology",
+        "Clear target market identified"
+      ],
+      weaknesses: [
+        "Lacks differentiation from existing solutions",
+        "Execution plan is too vague",
+        "Missing key technical details",
+        "Revenue model needs work"
+      ],
+      risks: [
+        "Market is crowded with competitors",
+        "Scaling could be challenging",
+        "User acquisition costs might be high",
+        "Technology dependencies are risky"
+      ],
+      improvements: [
+        "Focus on one killer feature first",
+        "Build a working prototype quickly",
+        "Talk to 50 potential users",
+        "Define clear success metrics"
+      ]
+    },
+    roast: {
+      strengths: [
+        "At least you're trying something",
+        "The problem exists, I'll give you that",
+        "You managed to write it down",
+        "Shows basic understanding of the space"
+      ],
+      weaknesses: [
+        "This has been done 100 times already",
+        "Your 'unique' idea isn't that unique",
+        "Execution plan? What execution plan?",
+        "Missing literally every important detail"
+      ],
+      risks: [
+        "Nobody will use this",
+        "You'll run out of money before launch",
+        "Competitors will crush you instantly",
+        "This will end up in the startup graveyard"
+      ],
+      improvements: [
+        "Actually talk to real users (not your mom)",
+        "Build something people want, not what you think they want",
+        "Stop overthinking and start building",
+        "Find ONE thing you can do better than everyone else"
+      ]
+    }
+  };
+
+  return critiques[tone] || critiques.soft;
 }
 
 function displayCritique(critique) {
   const resultsDiv = document.getElementById('critiqueResults');
 
-  // Restore the original HTML structure
   resultsDiv.innerHTML = `
     <div class="grid grid-2">
       <div class="output-panel">
@@ -443,7 +413,6 @@ function displayCritique(critique) {
     </div>
   `;
 
-  // Populate lists
   populateList('strengthsList', critique.strengths);
   populateList('weaknessesList', critique.weaknesses);
   populateList('risksList', critique.risks);
@@ -453,67 +422,4 @@ function displayCritique(critique) {
 function populateList(listId, items) {
   const list = document.getElementById(listId);
   list.innerHTML = items.map(item => `<li>${item}</li>`).join('');
-}
-
-// Dashboard functionality
-async function loadDashboard() {
-  const dashboardDiv = document.getElementById('dashboard');
-  if (!dashboardDiv) return;
-
-  dashboardDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Loading your ideas...</div>';
-
-  try {
-    const ideas = await api.listIdeas({ limit: 20 });
-    displayDashboard(ideas);
-  } catch (error) {
-    dashboardDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
-      Error loading dashboard: ${error.message}
-    </div>`;
-  }
-}
-
-function displayDashboard(ideas) {
-  const dashboardDiv = document.getElementById('dashboard');
-
-  if (ideas.length === 0) {
-    dashboardDiv.innerHTML = `
-      <div style="text-align: center; padding: var(--space-3xl);">
-        <h2>No ideas yet!</h2>
-        <p class="text-muted">Start by generating some ideas or rating your own.</p>
-        <button class="btn btn-primary" onclick="showPage('generator')" style="margin-top: var(--space-lg);">
-          Generate Ideas
-        </button>
-      </div>
-    `;
-    return;
-  }
-
-  dashboardDiv.innerHTML = `
-    <div class="container" style="padding: 3rem 0;">
-      <h2 style="margin-bottom: 2rem;">Your Ideas</h2>
-      <div class="grid grid-2">
-        ${ideas.map(idea => `
-          <div class="card" style="cursor: default;">
-            <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">${idea.title}</h4>
-            ${idea.hook ? `
-              <p style="font-size: 0.875rem; color: var(--color-text-tertiary); font-style: italic; margin-bottom: 1rem;">
-                ${idea.hook}
-              </p>
-            ` : ''}
-            <p style="color: var(--color-text-secondary); margin-bottom: 1rem;">
-              ${idea.description.substring(0, 150)}${idea.description.length > 150 ? '...' : ''}
-            </p>
-            ${idea.tech_stack && idea.tech_stack.length > 0 ? `
-              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
-                ${idea.tech_stack.slice(0, 4).map(tech => `<span class="badge">${tech}</span>`).join('')}
-              </div>
-            ` : ''}
-            <div style="font-size: 0.75rem; color: var(--color-text-tertiary);">
-              Created ${new Date(idea.created_at).toLocaleDateString()}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-  `;
 }
