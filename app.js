@@ -1,12 +1,13 @@
-// IdeaForge Frontend - With Real Gemini AI Integration
+// IdeaForge Frontend - With Backend API and Chatbot
 let currentTone = 'soft';
-const GEMINI_API_KEY = 'AIzaSyBu0gLaYh8iY1yzNa6RpNskRa8Nat3fBdY';
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent';
+let chatHistory = [];
+let chatOpen = false;
 
 // Initialize app
 document.addEventListener('DOMContentLoaded', () => {
   updateDifficultyLabel();
   updateNavigation();
+  createChatbot();
 });
 
 // Update navigation
@@ -20,33 +21,76 @@ function updateNavigation() {
   `;
 }
 
-// Call Gemini API
-async function callGeminiAPI(prompt) {
+// Create Chatbot UI
+function createChatbot() {
+  const chatHTML = `
+    <div id="chatbot" class="chatbot ${chatOpen ? 'open' : ''}">
+      <div class="chat-header" onclick="toggleChat()">
+        <span>💬 AI Assistant</span>
+        <span class="chat-toggle">${chatOpen ? '−' : '+'}</span>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-container">
+        <input type="text" id="chatInput" placeholder="Ask me anything..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+    <button class="chat-fab" onclick="toggleChat()">💬</button>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', chatHTML);
+}
+
+// Toggle chatbot
+function toggleChat() {
+  chatOpen = !chatOpen;
+  const chatbot = document.getElementById('chatbot');
+  chatbot.classList.toggle('open');
+}
+
+// Send chat message
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  // Add user message to UI
+  addMessageToUI('user', message);
+  input.value = '';
+
+  // Add to history
+  chatHistory.push({ role: 'user', content: message });
+
+  // Show typing indicator
+  addMessageToUI('assistant', '...', true);
+
   try {
-    const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: prompt
-          }]
-        }]
-      })
-    });
+    const response = await api.chat(message, chatHistory);
 
-    if (!response.ok) {
-      throw new Error('API request failed');
-    }
+    // Remove typing indicator
+    const messages = document.getElementById('chatMessages');
+    messages.removeChild(messages.lastChild);
 
-    const data = await response.json();
-    return data.candidates[0].content.parts[0].text;
+    // Add assistant response
+    addMessageToUI('assistant', response.response);
+    chatHistory.push({ role: 'assistant', content: response.response });
+
   } catch (error) {
-    console.error('Gemini API Error:', error);
-    throw error;
+    const messages = document.getElementById('chatMessages');
+    messages.removeChild(messages.lastChild);
+    addMessageToUI('assistant', 'Sorry, I encountered an error. Please try again.');
   }
+}
+
+// Add message to UI
+function addMessageToUI(role, content, isTyping = false) {
+  const messages = document.getElementById('chatMessages');
+  const messageDiv = document.createElement('div');
+  messageDiv.className = `chat-message ${role}${isTyping ? ' typing' : ''}`;
+  messageDiv.textContent = content;
+  messages.appendChild(messageDiv);
+  messages.scrollTop = messages.scrollHeight;
 }
 
 // Page Navigation
@@ -91,7 +135,7 @@ function selectTone(tone) {
   });
 }
 
-// Generate Ideas with Real AI
+// Generate Ideas (using backend)
 async function generateIdeas(event) {
   event.preventDefault();
 
@@ -104,47 +148,12 @@ async function generateIdeas(event) {
   resultsDiv.style.display = 'block';
   cardsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating ideas with AI...</div>';
 
-  const difficultyMap = {
-    1: 'beginner-friendly',
-    2: 'easy',
-    3: 'intermediate',
-    4: 'advanced',
-    5: 'expert-level'
-  };
-
-  const prompt = `Generate 3 unique project ideas for ${domain} development at ${difficultyMap[difficulty]} difficulty level.
-${constraints ? `Constraints: ${constraints}` : ''}
-
-For each idea, provide:
-1. Title (creative and catchy)
-2. Hook (one-line tagline)
-3. Description (2-3 sentences explaining the project)
-4. Tech Stack (3-5 technologies)
-
-Format as JSON array:
-[
-  {
-    "title": "Project Title",
-    "hook": "Catchy tagline",
-    "description": "Detailed description",
-    "tech_stack": ["Tech1", "Tech2", "Tech3"]
-  }
-]
-
-Return ONLY the JSON array, no additional text.`;
-
   try {
-    const response = await callGeminiAPI(prompt);
-    const jsonMatch = response.match(/\[[\s\S]*\]/);
-    if (jsonMatch) {
-      const ideas = JSON.parse(jsonMatch[0]);
-      displayIdeas(ideas);
-    } else {
-      throw new Error('Invalid response format');
-    }
+    const response = await api.generateIdeas(domain, difficulty, constraints, 3);
+    displayIdeas(response.ideas);
   } catch (error) {
     cardsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
-      Error generating ideas. Please try again.
+      Error: ${error.message}. Make sure the backend is running.
     </div>`;
   }
 }
@@ -167,7 +176,7 @@ function displayIdeas(ideas) {
   `).join('');
 }
 
-// Rate Idea with Real AI
+// Rate Idea (using backend)
 async function rateIdea(event) {
   event.preventDefault();
 
@@ -177,46 +186,12 @@ async function rateIdea(event) {
   resultsDiv.style.display = 'block';
   resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Analyzing your idea with AI...</div>';
 
-  const prompt = `Rate this project idea across 5 dimensions (0-100 scale):
-
-Idea: ${description}
-
-Provide scores for:
-1. Feasibility (how realistic/achievable)
-2. Innovation (how novel/creative)
-3. Market Need (demand/problem-solving)
-4. Scalability (growth potential)
-5. Impact (potential effect/value)
-
-Also provide:
-- Overall score (weighted average)
-- Verdict (2-3 sentence assessment)
-
-Format as JSON:
-{
-  "overall_score": 75,
-  "feasibility_score": 80,
-  "innovation_score": 70,
-  "market_score": 75,
-  "scalability_score": 70,
-  "impact_score": 80,
-  "verdict": "Your assessment here"
-}
-
-Return ONLY the JSON object, no additional text.`;
-
   try {
-    const response = await callGeminiAPI(prompt);
-    const jsonMatch = response.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const rating = JSON.parse(jsonMatch[0]);
-      displayRating(rating);
-    } else {
-      throw new Error('Invalid response format');
-    }
+    const rating = await api.rateIdea(description);
+    displayRating(rating);
   } catch (error) {
     resultsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
-      Error rating idea. Please try again.
+      Error: ${error.message}. Make sure the backend is running.
     </div>`;
   }
 }
@@ -338,7 +313,7 @@ function animateCategory(category, value) {
   }, 20);
 }
 
-// Critique Idea with Real AI
+// Critique Idea (using backend)
 async function critiqueIdea(event) {
   event.preventDefault();
 
@@ -348,44 +323,12 @@ async function critiqueIdea(event) {
   resultsDiv.style.display = 'block';
   resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating critique with AI...</div>';
 
-  const toneInstructions = {
-    soft: 'Be encouraging and constructive. Focus on positives while gently pointing out areas for improvement.',
-    honest: 'Be direct and balanced. Provide honest, straightforward feedback without sugar-coating.',
-    roast: 'Be brutally honest with humor. Point out flaws directly but keep it entertaining and ultimately helpful.'
-  };
-
-  const prompt = `Critique this project idea in a ${currentTone} tone. ${toneInstructions[currentTone]}
-
-Idea: ${description}
-
-Provide feedback in these categories (4 points each):
-1. Strengths - What's good about this idea
-2. Weaknesses - What needs improvement
-3. Risks - Potential problems or challenges
-4. Improvements - Specific actionable suggestions
-
-Format as JSON:
-{
-  "strengths": ["point 1", "point 2", "point 3", "point 4"],
-  "weaknesses": ["point 1", "point 2", "point 3", "point 4"],
-  "risks": ["point 1", "point 2", "point 3", "point 4"],
-  "improvements": ["point 1", "point 2", "point 3", "point 4"]
-}
-
-Return ONLY the JSON object, no additional text.`;
-
   try {
-    const response = await callGeminiAPI(prompt);
-    const jsonMatch = response.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const critique = JSON.parse(jsonMatch[0]);
-      displayCritique(critique);
-    } else {
-      throw new Error('Invalid response format');
-    }
+    const critique = await api.critiqueIdea(description, currentTone);
+    displayCritique(critique);
   } catch (error) {
     resultsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
-      Error generating critique. Please try again.
+      Error: ${error.message}. Make sure the backend is running.
     </div>`;
   }
 }

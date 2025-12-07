@@ -1,201 +1,189 @@
-# IdeaForge - AI-Powered Idea Generation Platform
+# IdeaForge - Full-Stack AI Platform
 
-A sophisticated web application for students and builders to generate, rate, and critique project ideas with a premium, minimal design.
+AI-powered idea generation, rating, and critique platform with chatbot assistant.
 
-![IdeaForge](https://img.shields.io/badge/Status-Active-success)
-![License](https://img.shields.io/badge/License-MIT-blue)
+## 🚀 Features
 
-## ✨ Features
+- **AI Idea Generator**: Generate project ideas using Gemini AI
+- **Multi-Dimensional Rating**: Evaluate ideas across 5 metrics
+- **Tone-Aware Critique**: Get feedback in Soft/Honest/Roast modes
+- **AI Chatbot**: Ask questions and get instant help
+- **Premium UI**: Clean, minimal design with smooth animations
 
-- **AI Idea Generation**: Generate project ideas based on domain, difficulty, and constraints
-- **Multi-Dimensional Rating**: Evaluate ideas across 5 key metrics (Feasibility, Innovation, Market, Scalability, Impact)
-- **Tone-Aware Critique**: Get feedback in Soft, Honest, or Roast mode
-- **Premium UI**: Clean, minimal design with smooth animations and purple accent color
-- **No Setup Required**: Works entirely in the browser with mock data
+## 📦 Quick Start
 
-## 🚀 Quick Start
+### 1. Install Backend Dependencies
 
-### Prerequisites
-- A modern web browser (Chrome, Firefox, Safari, Edge)
-- Python 3.x (for local server) OR any static file server
+```bash
+cd backend
+pip install -r requirements.txt
+```
 
-### Running Locally
+### 2. Start Backend Server
 
-1. **Clone or download this repository**
-   ```bash
-   git clone https://github.com/Blehh13/ideaforge.git
-   cd ideaforge
-   ```
+```bash
+cd backend
+python main.py
+```
 
-2. **Start a local server**
+Backend will run on `http://localhost:8000`
 
-   **Option A: Python (Recommended)**
-   ```bash
-   python -m http.server 8000
-   ```
+### 3. Start Frontend
 
-   **Option B: Node.js**
-   ```bash
-   npx serve
-   ```
+Open a new terminal:
 
-   **Option C: VS Code Live Server**
-   - Install "Live Server" extension
-   - Right-click `index.html` → "Open with Live Server"
+```bash
+python -m http.server 3000
+```
 
-3. **Open in browser**
-   ```
-   http://localhost:8000
-   ```
+Frontend will run on `http://localhost:3000`
+
+### 4. Open Browser
+
+Visit: `http://localhost:3000`
+
+## 🎯 Usage
+
+1. **Generate Ideas**: Select domain, difficulty, add constraints
+2. **Rate Ideas**: Describe your idea, get AI scores
+3. **Get Critique**: Choose tone, get categorized feedback
+4. **Chat with AI**: Click the chat button (bottom-right) to ask questions
+
+## 🛠️ Tech Stack
+
+### Backend
+- FastAPI (Python web framework)
+- Google Gemini AI
+- Uvicorn (ASGI server)
+
+### Frontend
+- Vanilla HTML/CSS/JavaScript
+- DM Sans typography
+- Purple accent design (#7c3aed)
 
 ## 📁 Project Structure
 
 ```
 ideaforge/
-├── index.html          # Main HTML structure
-├── index.css           # Design system and styles
-├── app.js              # Application logic (mock data)
-├── README.md           # This file
-└── backend/            # (Optional) Backend API (not required for basic usage)
+├── backend/
+│   ├── main.py           # FastAPI app
+│   ├── routes/           # API endpoints
+│   │   ├── ideas.py
+│   │   ├── ratings.py
+│   │   ├── critiques.py
+│   │   └── chatbot.py
+│   ├── requirements.txt
+│   └── .env             # API keys
+├── index.html           # Frontend
+├── index.css            # Styles
+├── app.js               # App logic
+└── api.js               # Backend client
 ```
 
-## 🎨 Design System
+## 🔑 Environment Variables
 
-### Color Palette
-- **Base**: Muted tones (#fafafa, #1a1a1a)
-- **Accent**: Vibrant purple (#7c3aed)
-- **Semantic**: Success, warning, error colors
+Create `backend/.env`:
 
-### Typography
-- **Font**: DM Sans (geometric sans-serif)
-- **Scale**: 0.75rem → 2.25rem
-
-### Components
-- Hover effects with gradient overlays
-- Smooth 250ms cubic-bezier animations
-- Soft shadows for depth
-- Responsive grid layouts
-
-## 🎯 Usage
-
-### 1. Generate Ideas
-1. Select a domain (Web, Mobile, AI/ML, etc.)
-2. Choose difficulty level (Beginner to Expert)
-3. Add optional constraints
-4. Click "Generate Ideas ✨"
-5. Get 3 AI-generated project ideas with tech stacks
-
-### 2. Rate Your Idea
-1. Describe your project idea in detail
-2. Click "Rate My Idea 📊"
-3. Get scores across 5 dimensions
-4. See overall score with animated visualization
-5. Read AI-generated verdict
-
-### 3. Get Critique
-1. Select feedback tone (Soft/Honest/Roast)
-2. Describe your idea
-3. Click "Get Feedback 💡"
-4. Receive categorized feedback:
-   - ✅ Strengths
-   - ⚠️ Weaknesses
-   - 🚨 Risks
-   - 🎯 Improvements
-
-## 🛠️ Customization
-
-### Change Accent Color
-Edit `index.css` line 3:
-```css
---color-accent: #7c3aed; /* Change to your color */
+```env
+GEMINI_API_KEY=your-gemini-api-key-here
+PORT=8000
+ENVIRONMENT=development
 ```
 
-### Modify Mock Data
-Edit `app.js` functions:
-- `generateMockIdeas()` - Customize idea templates
-- `generateMockRating()` - Adjust rating logic
-- `generateMockCritique()` - Modify critique responses
+## 🧪 API Endpoints
 
-### Add New Domains
-Edit `index.html` line 88-98 to add more domain options.
+- `POST /api/ideas/generate` - Generate ideas
+- `POST /api/ratings/` - Rate an idea
+- `POST /api/critiques/` - Get critique
+- `POST /api/chat/` - Chat with AI
+- `GET /health` - Health check
+- `GET /api/docs` - API documentation
 
-## 📝 Features Explained
+## 🎨 Features in Detail
 
-### Mock Data Mode
-Currently, the app uses **mock data** for all features:
-- Ideas are generated from predefined templates
-- Ratings use randomized scores with realistic ranges
-- Critiques provide tone-specific feedback templates
+### Idea Generator
+- Domain-specific ideas
+- Difficulty-based complexity
+- Custom constraints
+- Tech stack suggestions
 
-### Future Enhancements (Optional)
-The `backend/` folder contains a FastAPI backend with:
-- Real AI integration (Google Gemini API)
-- PostgreSQL database
-- User authentication
-- Idea versioning
-- Collaborative workspaces
+### Idea Rater
+- Feasibility score
+- Innovation score
+- Market need score
+- Scalability score
+- Impact score
+- AI-generated verdict
 
-*Note: Backend is optional and not required for basic functionality.*
+### Critique Engine
+- **Soft**: Encouraging feedback
+- **Honest**: Balanced assessment
+- **Roast**: Brutally honest (with humor)
 
-## 🤝 For Teammates
+### Chatbot
+- Conversational AI assistant
+- Context-aware responses
+- Project idea help
+- Development questions
+
+## 🔧 Troubleshooting
+
+**Backend won't start:**
+- Check Python version (3.8+)
+- Verify dependencies installed
+- Check Gemini API key in `.env`
+
+**Frontend can't connect:**
+- Ensure backend is running on port 8000
+- Check browser console for errors
+- Verify `api.js` baseURL is correct
+
+**AI features not working:**
+- Verify `GEMINI_API_KEY` in backend/.env
+- Check API key has quota
+- Review backend logs for errors
+
+## 📝 For Teammates
+
+### Running the Project
+
+1. Clone the repo
+2. Install backend: `cd backend && pip install -r requirements.txt`
+3. Add API key to `backend/.env`
+4. Start backend: `python backend/main.py`
+5. Start frontend: `python -m http.server 3000`
+6. Open `http://localhost:3000`
 
 ### Making Changes
 
-1. **Edit HTML** (`index.html`)
-   - Modify structure, add new pages
-   - Update form fields
+- **Frontend**: Edit `index.html`, `index.css`, `app.js`
+- **Backend**: Edit files in `backend/routes/`
+- **Styles**: Modify CSS variables in `index.css` (lines 4-66)
 
-2. **Edit Styles** (`index.css`)
-   - Change colors, fonts, spacing
-   - Add new components
+## 🚀 Deployment
 
-3. **Edit Logic** (`app.js`)
-   - Modify mock data
-   - Add new features
-   - Change animations
+### Backend (Railway/Render)
+1. Push to GitHub
+2. Connect to Railway/Render
+3. Add `GEMINI_API_KEY` environment variable
+4. Deploy
 
-### Testing Changes
-
-1. Save your files
-2. Refresh browser (Ctrl+R or Cmd+R)
-3. Check browser console for errors (F12)
-
-### Common Issues
-
-**Page doesn't load:**
-- Make sure server is running
-- Check console for errors
-- Verify file paths are correct
-
-**Styles not applying:**
-- Hard refresh (Ctrl+Shift+R)
-- Check CSS syntax
-- Verify class names match
-
-**JavaScript not working:**
-- Open browser console (F12)
-- Look for error messages
-- Check function names
+### Frontend (Vercel/Netlify)
+1. Push to GitHub
+2. Connect to Vercel/Netlify
+3. Update `api.js` with backend URL
+4. Deploy
 
 ## 📄 License
 
-MIT License - feel free to use for learning and building!
+MIT License - Free to use for learning and building!
 
 ## 🙏 Acknowledgments
 
-- **Design Inspiration**: Figma, Notion, Linear
-- **Font**: DM Sans by Google Fonts
-- **Icons**: Unicode emoji
-
-## 📞 Support
-
-For questions or issues:
-1. Check browser console for errors
-2. Verify all files are in the correct location
-3. Make sure you're using a modern browser
+- Google Gemini AI
+- FastAPI framework
+- DM Sans font
 
 ---
 
-**Built with ❤️ for students and builders**
-
-*Transform your ideas into reality*
+**Built for students and builders** 🚀
