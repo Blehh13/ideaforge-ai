@@ -13,12 +13,10 @@ from auth import (
     create_refresh_token,
     get_current_active_user
 )
-from middleware.rate_limiter import limiter, get_auth_rate_limit
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-@limiter.limit(get_auth_rate_limit())
 async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
     """Register a new user."""
     
@@ -54,7 +52,6 @@ async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
     return new_user
 
 @router.post("/login", response_model=Token)
-@limiter.limit(get_auth_rate_limit())
 async def login(credentials: UserLogin, db: AsyncSession = Depends(get_db)):
     """Login and get access token."""
     

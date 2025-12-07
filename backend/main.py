@@ -1,13 +1,10 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi.errors import RateLimitExceeded
 import os
 from dotenv import load_dotenv
 
 from database import init_db, close_db
-from middleware.logging import LoggingMiddleware
-from middleware.rate_limiter import limiter, _rate_limit_exceeded_handler
 from routes import auth, ideas, ratings, critiques
 
 load_dotenv()
@@ -21,23 +18,14 @@ app = FastAPI(
     redoc_url="/api/redoc"
 )
 
-# Add rate limiter state
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
-# CORS middleware
-origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:8000,file://").split(",")
-
+# CORS middleware - allow all origins for now
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],  # In production, replace with specific origins
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Logging middleware
-app.add_middleware(LoggingMiddleware)
 
 # Include routers
 app.include_router(auth.router)
@@ -49,9 +37,13 @@ app.include_router(critiques.router)
 @app.on_event("startup")
 async def startup_event():
     """Initialize database on startup."""
-    await init_db()
-    print("✅ Database initialized")
-    print("✅ IdeaForge API is running")
+    try:
+        await init_db()
+        print("✅ Database initialized")
+        print("✅ IdeaForge API is running")
+    except Exception as e:
+        print(f"❌ Database initialization failed: {e}")
+        print("⚠️ API running without database")
 
 # Shutdown event
 @app.on_event("shutdown")
@@ -84,6 +76,7 @@ async def root():
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     """Handle uncaught exceptions."""
+    print(f"❌ Error: {exc}")
     return JSONResponse(
         status_code=500,
         content={
@@ -94,9 +87,10 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 if __name__ == "__main__":
     import uvicorn
+    port = int(os.getenv("PORT", 8000))
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
-        port=8000,
-        reload=True if os.getenv("ENVIRONMENT") == "development" else False
+        port=port,
+        reload=False
     )
