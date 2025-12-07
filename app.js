@@ -1,5 +1,7 @@
-// IdeaForge Frontend - Simplified Version (No Auth)
+// IdeaForge Frontend - With Real Gemini AI Integration
 let currentTone = 'soft';
+const GEMINI_API_KEY = 'AIzaSyBu0gLaYh8iY1yzNa6RpNskRa8Nat3fBdY';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent';
 
 // Initialize app
 document.addEventListener('DOMContentLoaded', () => {
@@ -7,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateNavigation();
 });
 
-// Update navigation for no-auth version
+// Update navigation
 function updateNavigation() {
   const nav = document.querySelector('.nav');
   nav.innerHTML = `
@@ -18,20 +20,46 @@ function updateNavigation() {
   `;
 }
 
+// Call Gemini API
+async function callGeminiAPI(prompt) {
+  try {
+    const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: prompt
+          }]
+        }]
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('API request failed');
+    }
+
+    const data = await response.json();
+    return data.candidates[0].content.parts[0].text;
+  } catch (error) {
+    console.error('Gemini API Error:', error);
+    throw error;
+  }
+}
+
 // Page Navigation
 function showPage(pageId) {
-  // Hide all pages
   document.querySelectorAll('.page').forEach(page => {
     page.classList.remove('active');
   });
 
-  // Show selected page
   const page = document.getElementById(pageId);
   if (page) {
     page.classList.add('active');
   }
 
-  // Update nav links
   document.querySelectorAll('.nav-link').forEach(link => {
     link.classList.remove('active');
     if (link.dataset.page === pageId) {
@@ -39,7 +67,6 @@ function showPage(pageId) {
     }
   });
 
-  // Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -64,7 +91,7 @@ function selectTone(tone) {
   });
 }
 
-// Generate Ideas (Mock Data)
+// Generate Ideas with Real AI
 async function generateIdeas(event) {
   event.preventDefault();
 
@@ -72,47 +99,54 @@ async function generateIdeas(event) {
   const difficulty = parseInt(document.getElementById('difficulty').value);
   const constraints = document.getElementById('constraints').value;
 
-  // Show loading state
   const resultsDiv = document.getElementById('generatorResults');
   const cardsDiv = document.getElementById('ideaCards');
   resultsDiv.style.display = 'block';
-  cardsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating ideas...</div>';
+  cardsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating ideas with AI...</div>';
 
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 1500));
-
-  // Generate mock ideas
-  const ideas = generateMockIdeas(domain, difficulty, constraints);
-  displayIdeas(ideas);
-}
-
-function generateMockIdeas(domain, difficulty, constraints) {
-  const domainIdeas = {
-    'web': [
-      { title: 'Real-time Collaboration Tool', hook: 'Work together, seamlessly', tech: ['React', 'WebSocket', 'Node.js'] },
-      { title: 'AI-Powered Content Generator', hook: 'Create content at lightning speed', tech: ['Next.js', 'OpenAI', 'TailwindCSS'] },
-      { title: 'Interactive Learning Platform', hook: 'Learn by doing', tech: ['Vue.js', 'Firebase', 'D3.js'] }
-    ],
-    'mobile': [
-      { title: 'Fitness Tracking App', hook: 'Your personal health companion', tech: ['React Native', 'HealthKit', 'Firebase'] },
-      { title: 'Local Community Marketplace', hook: 'Buy and sell locally', tech: ['Flutter', 'Google Maps', 'Stripe'] },
-      { title: 'Language Learning Game', hook: 'Learn while you play', tech: ['Swift', 'CoreML', 'ARKit'] }
-    ],
-    'ai-ml': [
-      { title: 'Smart Document Analyzer', hook: 'Extract insights from any document', tech: ['Python', 'TensorFlow', 'FastAPI'] },
-      { title: 'Personalized News Curator', hook: 'News that matters to you', tech: ['PyTorch', 'NLP', 'Redis'] },
-      { title: 'AI Code Reviewer', hook: 'Improve code quality automatically', tech: ['GPT-4', 'AST Parser', 'Docker'] }
-    ]
+  const difficultyMap = {
+    1: 'beginner-friendly',
+    2: 'easy',
+    3: 'intermediate',
+    4: 'advanced',
+    5: 'expert-level'
   };
 
-  const ideas = domainIdeas[domain] || domainIdeas['web'];
+  const prompt = `Generate 3 unique project ideas for ${domain} development at ${difficultyMap[difficulty]} difficulty level.
+${constraints ? `Constraints: ${constraints}` : ''}
 
-  return ideas.map(idea => ({
-    title: idea.title,
-    hook: idea.hook,
-    description: `A ${difficulty === 1 ? 'beginner-friendly' : difficulty === 5 ? 'advanced' : 'intermediate'} project that ${constraints || 'solves real-world problems'}. Perfect for building your portfolio and learning new technologies.`,
-    tech_stack: idea.tech
-  }));
+For each idea, provide:
+1. Title (creative and catchy)
+2. Hook (one-line tagline)
+3. Description (2-3 sentences explaining the project)
+4. Tech Stack (3-5 technologies)
+
+Format as JSON array:
+[
+  {
+    "title": "Project Title",
+    "hook": "Catchy tagline",
+    "description": "Detailed description",
+    "tech_stack": ["Tech1", "Tech2", "Tech3"]
+  }
+]
+
+Return ONLY the JSON array, no additional text.`;
+
+  try {
+    const response = await callGeminiAPI(prompt);
+    const jsonMatch = response.match(/\[[\s\S]*\]/);
+    if (jsonMatch) {
+      const ideas = JSON.parse(jsonMatch[0]);
+      displayIdeas(ideas);
+    } else {
+      throw new Error('Invalid response format');
+    }
+  } catch (error) {
+    cardsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
+      Error generating ideas. Please try again.
+    </div>`;
+  }
 }
 
 function displayIdeas(ideas) {
@@ -133,38 +167,58 @@ function displayIdeas(ideas) {
   `).join('');
 }
 
-// Rate Idea (Mock Data)
+// Rate Idea with Real AI
 async function rateIdea(event) {
   event.preventDefault();
 
   const description = document.getElementById('ideaDescription').value;
 
-  // Show loading state
   const resultsDiv = document.getElementById('ratingResults');
   resultsDiv.style.display = 'block';
-  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Analyzing your idea...</div>';
+  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Analyzing your idea with AI...</div>';
 
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 2000));
+  const prompt = `Rate this project idea across 5 dimensions (0-100 scale):
 
-  // Generate mock rating
-  const rating = generateMockRating(description);
-  displayRating(rating);
+Idea: ${description}
+
+Provide scores for:
+1. Feasibility (how realistic/achievable)
+2. Innovation (how novel/creative)
+3. Market Need (demand/problem-solving)
+4. Scalability (growth potential)
+5. Impact (potential effect/value)
+
+Also provide:
+- Overall score (weighted average)
+- Verdict (2-3 sentence assessment)
+
+Format as JSON:
+{
+  "overall_score": 75,
+  "feasibility_score": 80,
+  "innovation_score": 70,
+  "market_score": 75,
+  "scalability_score": 70,
+  "impact_score": 80,
+  "verdict": "Your assessment here"
 }
 
-function generateMockRating(description) {
-  const baseScore = 60 + Math.floor(Math.random() * 30);
-  return {
-    overall_score: baseScore,
-    feasibility_score: baseScore + Math.floor(Math.random() * 20) - 10,
-    innovation_score: baseScore + Math.floor(Math.random() * 20) - 10,
-    market_score: baseScore + Math.floor(Math.random() * 20) - 10,
-    scalability_score: baseScore + Math.floor(Math.random() * 20) - 10,
-    impact_score: baseScore + Math.floor(Math.random() * 20) - 10,
-    verdict: baseScore > 75 ? "Strong idea with solid potential! Focus on execution." :
-      baseScore > 60 ? "Good foundation. Refine your unique value proposition." :
-        "Interesting concept. Consider pivoting or adding differentiation."
-  };
+Return ONLY the JSON object, no additional text.`;
+
+  try {
+    const response = await callGeminiAPI(prompt);
+    const jsonMatch = response.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const rating = JSON.parse(jsonMatch[0]);
+      displayRating(rating);
+    } else {
+      throw new Error('Invalid response format');
+    }
+  } catch (error) {
+    resultsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
+      Error rating idea. Please try again.
+    </div>`;
+  }
 }
 
 function displayRating(rating) {
@@ -232,7 +286,6 @@ function displayRating(rating) {
     </div>
   `;
 
-  // Animate scores
   setTimeout(() => {
     animateScore('overallScore', 'scoreCircle', rating.overall_score);
     animateCategory('feasibility', rating.feasibility_score);
@@ -285,108 +338,56 @@ function animateCategory(category, value) {
   }, 20);
 }
 
-// Critique Idea (Mock Data)
+// Critique Idea with Real AI
 async function critiqueIdea(event) {
   event.preventDefault();
 
   const description = document.getElementById('critiqueDescription').value;
 
-  // Show loading state
   const resultsDiv = document.getElementById('critiqueResults');
   resultsDiv.style.display = 'block';
-  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating critique...</div>';
+  resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Generating critique with AI...</div>';
 
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 2000));
-
-  // Generate mock critique
-  const critique = generateMockCritique(description, currentTone);
-  displayCritique(critique);
-}
-
-function generateMockCritique(description, tone) {
-  const critiques = {
-    soft: {
-      strengths: [
-        "Shows promise and creative thinking",
-        "Addresses a real user need",
-        "Good foundation to build upon",
-        "Demonstrates understanding of the problem space"
-      ],
-      weaknesses: [
-        "Could benefit from more specific details",
-        "Market research would strengthen the proposal",
-        "Consider exploring alternative approaches",
-        "Technical implementation needs more clarity"
-      ],
-      risks: [
-        "Competition might be stronger than expected",
-        "User adoption could take time",
-        "Resource requirements might increase",
-        "Market timing needs careful consideration"
-      ],
-      improvements: [
-        "Add concrete metrics for success",
-        "Define your unique value proposition",
-        "Create a minimum viable product plan",
-        "Research your target audience more deeply"
-      ]
-    },
-    honest: {
-      strengths: [
-        "Solid core concept with potential",
-        "Addresses a genuine pain point",
-        "Feasible with current technology",
-        "Clear target market identified"
-      ],
-      weaknesses: [
-        "Lacks differentiation from existing solutions",
-        "Execution plan is too vague",
-        "Missing key technical details",
-        "Revenue model needs work"
-      ],
-      risks: [
-        "Market is crowded with competitors",
-        "Scaling could be challenging",
-        "User acquisition costs might be high",
-        "Technology dependencies are risky"
-      ],
-      improvements: [
-        "Focus on one killer feature first",
-        "Build a working prototype quickly",
-        "Talk to 50 potential users",
-        "Define clear success metrics"
-      ]
-    },
-    roast: {
-      strengths: [
-        "At least you're trying something",
-        "The problem exists, I'll give you that",
-        "You managed to write it down",
-        "Shows basic understanding of the space"
-      ],
-      weaknesses: [
-        "This has been done 100 times already",
-        "Your 'unique' idea isn't that unique",
-        "Execution plan? What execution plan?",
-        "Missing literally every important detail"
-      ],
-      risks: [
-        "Nobody will use this",
-        "You'll run out of money before launch",
-        "Competitors will crush you instantly",
-        "This will end up in the startup graveyard"
-      ],
-      improvements: [
-        "Actually talk to real users (not your mom)",
-        "Build something people want, not what you think they want",
-        "Stop overthinking and start building",
-        "Find ONE thing you can do better than everyone else"
-      ]
-    }
+  const toneInstructions = {
+    soft: 'Be encouraging and constructive. Focus on positives while gently pointing out areas for improvement.',
+    honest: 'Be direct and balanced. Provide honest, straightforward feedback without sugar-coating.',
+    roast: 'Be brutally honest with humor. Point out flaws directly but keep it entertaining and ultimately helpful.'
   };
 
-  return critiques[tone] || critiques.soft;
+  const prompt = `Critique this project idea in a ${currentTone} tone. ${toneInstructions[currentTone]}
+
+Idea: ${description}
+
+Provide feedback in these categories (4 points each):
+1. Strengths - What's good about this idea
+2. Weaknesses - What needs improvement
+3. Risks - Potential problems or challenges
+4. Improvements - Specific actionable suggestions
+
+Format as JSON:
+{
+  "strengths": ["point 1", "point 2", "point 3", "point 4"],
+  "weaknesses": ["point 1", "point 2", "point 3", "point 4"],
+  "risks": ["point 1", "point 2", "point 3", "point 4"],
+  "improvements": ["point 1", "point 2", "point 3", "point 4"]
+}
+
+Return ONLY the JSON object, no additional text.`;
+
+  try {
+    const response = await callGeminiAPI(prompt);
+    const jsonMatch = response.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const critique = JSON.parse(jsonMatch[0]);
+      displayCritique(critique);
+    } else {
+      throw new Error('Invalid response format');
+    }
+  } catch (error) {
+    resultsDiv.innerHTML = `<div style="color: var(--color-error); padding: var(--space-lg);">
+      Error generating critique. Please try again.
+    </div>`;
+  }
 }
 
 function displayCritique(critique) {
