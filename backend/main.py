@@ -1,96 +1,88 @@
-from fastapi import FastAPI
+"""IdeaForge FastAPI Application"""
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-import os
-from dotenv import load_dotenv
-import logging
+from contextlib import asynccontextmanager
 
+from config import settings
+from logger import logger
+from exceptions import IdeaForgeException
 from routes import ideas, ratings, critiques, chatbot
 
-load_dotenv()
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info(f"Starting {settings.api_title} v{settings.api_version}")
+    logger.info(f"Environment: {settings.environment}")
+    yield
+    logger.info("Shutting down")
 
-# Create FastAPI app
+
 app = FastAPI(
-    title="IdeaForge API",
-    description="AI-powered idea generation, rating, and critique platform",
-    version="2.0.0",
+    title=settings.api_title,
+    version=settings.api_version,
     docs_url="/api/docs",
-    redoc_url="/api/redoc"
+    redoc_url="/api/redoc",
+    lifespan=lifespan
 )
 
-# CORS middleware - allow all origins
+# CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Include routers
-app.include_router(ideas.router)
-app.include_router(ratings.router)
-app.include_router(critiques.router)
-app.include_router(chatbot.router)
+# Routes
+app.include_router(ideas.router, tags=["Ideas"])
+app.include_router(ratings.router, tags=["Ratings"])
+app.include_router(critiques.router, tags=["Critiques"])
+app.include_router(chatbot.router, tags=["Chatbot"])
 
-# Startup event
-@app.on_event("startup")
-async def startup_event():
-    """Initialize on startup."""
-    logger.info("✅ IdeaForge API is running")
-    logger.info("📚 API Docs: /api/docs")
 
-# Health check endpoint
-@app.get("/health")
-async def health_check():
-    """Health check endpoint."""
-    return {
-        "status": "healthy",
-        "service": "IdeaForge API",
-        "version": "2.0.0",
-        "features": ["ideas", "ratings", "critiques", "chatbot"]
-    }
+@app.exception_handler(IdeaForgeException)
+async def handle_custom_exception(request: Request, exc: IdeaForgeException):
+    logger.error(f"Error: {exc.message}")
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.message}
+    )
 
-# Root endpoint
-@app.get("/")
-async def root():
-    """Root endpoint with API information."""
-    return {
-        "message": "Welcome to IdeaForge API",
-        "version": "2.0.0",
-        "docs": "/api/docs",
-        "health": "/health",
-        "endpoints": {
-            "ideas": "/api/ideas/generate",
-            "ratings": "/api/ratings/",
-            "critiques": "/api/critiques/",
-            "chatbot": "/api/chat"
-        }
-    }
 
-# Global exception handler
 @app.exception_handler(Exception)
-async def global_exception_handler(request, exc: Exception):
-    """Handle uncaught exceptions."""
-    logger.error(f"Error: {exc}")
+async def handle_exception(request: Request, exc: Exception):
+    logger.error(f"Unexpected error: {exc}", exc_info=True)
     return JSONResponse(
         status_code=500,
         content={"detail": "Internal server error"}
     )
 
+
+@app.get("/health", tags=["System"])
+async def health_check():
+    return {
+        "status": "healthy",
+        "service": settings.api_title,
+        "version": settings.api_version
+    }
+
+
+@app.get("/", tags=["System"])
+async def root():
+    return {
+        "message": f"Welcome to {settings.api_title}",
+        "version": settings.api_version,
+        "docs": "/api/docs"
+    }
+
+
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("PORT", 8000))
     uvicorn.run(
         "main:app",
-        host="0.0.0.0",
-        port=port,
-        reload=True
+        host=settings.host,
+        port=settings.port,
+        reload=settings.debug
     )

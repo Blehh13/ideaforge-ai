@@ -1,50 +1,59 @@
+"""Chatbot API - Conversational assistant"""
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, validator
 from typing import List, Optional
-import os
-import google.generativeai as genai
 
-router = APIRouter(prefix="/api/chat", tags=["chatbot"])
+from services.ai_service import ai_service
+from logger import logger
 
-# Configure Gemini
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel('gemini-pro')
+
+router = APIRouter(prefix="/api/chat")
+
 
 class Message(BaseModel):
-    role: str  # 'user' or 'assistant'
-    content: str
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., min_length=1, max_length=1000)
+
 
 class ChatRequest(BaseModel):
-    message: str
-    history: Optional[List[Message]] = []
+    message: str = Field(..., min_length=1, max_length=1000)
+    history: Optional[List[Message]] = Field(default=[], max_items=10)
+    
+    @validator('message')
+    def validate_message(cls, v):
+        if not v.strip():
+            raise ValueError("Message cannot be empty")
+        return v.strip()
+
 
 class ChatResponse(BaseModel):
     response: str
 
+
 @router.post("/", response_model=ChatResponse)
 async def chat(request: ChatRequest):
-    """Chat with AI assistant about project ideas and development."""
+    logger.info(f"Chat message: {len(request.message)} chars, history: {len(request.history)}")
     
-    # Build context from history
-    context = "You are an AI assistant for IdeaForge, a platform that helps developers brainstorm and evaluate project ideas. "
-    context += "Help users with: generating ideas, evaluating feasibility, suggesting technologies, and answering development questions. "
-    context += "Be helpful, concise, and encouraging.\n\n"
-    
+    system = """You're an AI assistant for IdeaForge. Help users with:
+- Generating and refining project ideas
+- Technical guidance
+- Implementation advice
+
+Be helpful, concise, and professional."""
+
+    # Build conversation
+    conversation = [system]
     if request.history:
-        context += "Previous conversation:\n"
-        for msg in request.history[-5:]:  # Last 5 messages for context
-            context += f"{msg.role}: {msg.content}\n"
+        conversation.append("\nPrevious:")
+        for msg in request.history[-5:]:
+            conversation.append(f"{msg.role}: {msg.content}")
     
-    context += f"\nUser: {request.message}\nAssistant:"
+    conversation.append(f"\nUser: {request.message}\nAssistant:")
     
     try:
-        if not GEMINI_API_KEY:
-            raise HTTPException(status_code=500, detail="Gemini API key not configured")
+        response_text = await ai_service.generate_content("\n".join(conversation))
+        return {"response": response_text.strip()}
         
-        response = model.generate_content(context)
-        return {"response": response.text}
-            
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error in chat: {str(e)}")
+        logger.error(f"Chat error: {e}")
+        raise HTTPException(status_code=503, detail=str(e))

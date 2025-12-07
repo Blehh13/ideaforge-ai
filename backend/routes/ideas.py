@@ -1,22 +1,28 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+"""Ideas API - AI-powered project idea generation"""
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field, validator
 from typing import List, Optional
-import os
-import google.generativeai as genai
 
-router = APIRouter(prefix="/api/ideas", tags=["ideas"])
+from services.ai_service import ai_service
+from logger import logger
 
-# Configure Gemini
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel('gemini-pro')
+
+router = APIRouter(prefix="/api/ideas")
+
 
 class IdeaRequest(BaseModel):
-    domain: str
-    difficulty: int
-    constraints: Optional[str] = None
-    count: int = 3
+    domain: str = Field(..., min_length=2, max_length=50)
+    difficulty: int = Field(..., ge=1, le=5)
+    constraints: Optional[str] = Field(None, max_length=500)
+    count: int = Field(3, ge=1, le=5)
+    
+    @validator('domain')
+    def validate_domain(cls, v):
+        allowed = ['web', 'mobile', 'ai-ml', 'blockchain', 'iot', 'game', 'desktop']
+        if v.lower() not in allowed:
+            raise ValueError(f"Domain must be one of: {', '.join(allowed)}")
+        return v.lower()
+
 
 class Idea(BaseModel):
     title: str
@@ -24,58 +30,40 @@ class Idea(BaseModel):
     description: str
     tech_stack: List[str]
 
+
 class IdeaResponse(BaseModel):
     ideas: List[Idea]
 
+
 @router.post("/generate", response_model=IdeaResponse)
 async def generate_ideas(request: IdeaRequest):
-    """Generate project ideas using Gemini AI."""
+    logger.info(f"Generating {request.count} ideas for {request.domain}")
     
-    difficulty_map = {
-        1: 'beginner-friendly',
-        2: 'easy',
-        3: 'intermediate',
-        4: 'advanced',
-        5: 'expert-level'
-    }
+    difficulty_map = {1: 'beginner', 2: 'easy', 3: 'intermediate', 4: 'advanced', 5: 'expert'}
     
-    prompt = f"""Generate {request.count} unique project ideas for {request.domain} development at {difficulty_map[request.difficulty]} difficulty level.
+    prompt = f"""Generate {request.count} unique project ideas for {request.domain} development at {difficulty_map[request.difficulty]} level.
 {f'Constraints: {request.constraints}' if request.constraints else ''}
 
-For each idea, provide:
-1. Title (creative and catchy)
-2. Hook (one-line tagline)
-3. Description (2-3 sentences explaining the project)
-4. Tech Stack (3-5 technologies)
+For each idea provide:
+- Title (creative, 3-6 words)
+- Hook (one-line tagline)
+- Description (2-3 sentences)
+- Tech Stack (3-5 technologies)
 
 Format as JSON array:
-[
-  {{
-    "title": "Project Title",
-    "hook": "Catchy tagline",
-    "description": "Detailed description",
-    "tech_stack": ["Tech1", "Tech2", "Tech3"]
-  }}
-]
+[{{"title": "...", "hook": "...", "description": "...", "tech_stack": ["...", "..."]}}]
 
-Return ONLY the JSON array, no additional text."""
+Return ONLY the JSON array."""
 
     try:
-        if not GEMINI_API_KEY:
-            raise HTTPException(status_code=500, detail="Gemini API key not configured")
+        response_text = await ai_service.generate_content(prompt)
+        ideas_data = ai_service.extract_json(response_text, expected_type="array")
         
-        response = model.generate_content(prompt)
-        text = response.text
+        if not ideas_data or len(ideas_data) == 0:
+            raise HTTPException(status_code=400, detail="Failed to generate ideas")
         
-        # Extract JSON from response
-        import json
-        import re
-        json_match = re.search(r'\[[\s\S]*\]', text)
-        if json_match:
-            ideas_data = json.loads(json_match.group())
-            return {"ideas": ideas_data}
-        else:
-            raise HTTPException(status_code=500, detail="Invalid AI response format")
-            
+        return {"ideas": ideas_data}
+        
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating ideas: {str(e)}")
+        logger.error(f"Error generating ideas: {e}")
+        raise HTTPException(status_code=503, detail=str(e))

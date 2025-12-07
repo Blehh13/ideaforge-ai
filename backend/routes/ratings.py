@@ -1,18 +1,23 @@
+"""Ratings API - Multi-dimensional idea scoring"""
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-import os
-import google.generativeai as genai
+from pydantic import BaseModel, Field, validator
 
-router = APIRouter(prefix="/api/ratings", tags=["ratings"])
+from services.ai_service import ai_service
+from logger import logger
 
-# Configure Gemini
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel('gemini-pro')
+
+router = APIRouter(prefix="/api/ratings")
+
 
 class RatingRequest(BaseModel):
-    idea_description: str
+    idea_description: str = Field(..., min_length=10, max_length=2000)
+    
+    @validator('idea_description')
+    def validate_description(cls, v):
+        if len(v.strip().split()) < 5:
+            raise ValueError("Description too short")
+        return v.strip()
+
 
 class RatingResponse(BaseModel):
     overall_score: int
@@ -23,54 +28,43 @@ class RatingResponse(BaseModel):
     impact_score: int
     verdict: str
 
+
 @router.post("/", response_model=RatingResponse)
 async def rate_idea(request: RatingRequest):
-    """Rate an idea using Gemini AI."""
+    logger.info(f"Rating idea ({len(request.idea_description)} chars)")
     
-    prompt = f"""Rate this project idea across 5 dimensions (0-100 scale):
+    prompt = f"""Rate this project idea on a 0-100 scale:
 
 Idea: {request.idea_description}
 
 Provide scores for:
-1. Feasibility (how realistic/achievable)
-2. Innovation (how novel/creative)
-3. Market Need (demand/problem-solving)
-4. Scalability (growth potential)
-5. Impact (potential effect/value)
+- Feasibility: How realistic/achievable?
+- Innovation: How novel/creative?
+- Market Need: How strong is demand?
+- Scalability: Growth potential?
+- Impact: Potential positive effect?
 
 Also provide:
-- Overall score (weighted average)
+- Overall Score (weighted average)
 - Verdict (2-3 sentence assessment)
 
 Format as JSON:
-{{
-  "overall_score": 75,
-  "feasibility_score": 80,
-  "innovation_score": 70,
-  "market_score": 75,
-  "scalability_score": 70,
-  "impact_score": 80,
-  "verdict": "Your assessment here"
-}}
+{{"overall_score": 75, "feasibility_score": 80, "innovation_score": 70, "market_score": 75, "scalability_score": 70, "impact_score": 80, "verdict": "..."}}
 
-Return ONLY the JSON object, no additional text."""
+Return ONLY the JSON."""
 
     try:
-        if not GEMINI_API_KEY:
-            raise HTTPException(status_code=500, detail="Gemini API key not configured")
+        response_text = await ai_service.generate_content(prompt)
+        rating_data = ai_service.extract_json(response_text)
         
-        response = model.generate_content(prompt)
-        text = response.text
+        required = ['overall_score', 'feasibility_score', 'innovation_score', 
+                   'market_score', 'scalability_score', 'impact_score', 'verdict']
         
-        # Extract JSON from response
-        import json
-        import re
-        json_match = re.search(r'\{[\s\S]*\}', text)
-        if json_match:
-            rating_data = json.loads(json_match.group())
-            return rating_data
-        else:
-            raise HTTPException(status_code=500, detail="Invalid AI response format")
-            
+        if not all(field in rating_data for field in required):
+            raise HTTPException(status_code=400, detail="Invalid rating format")
+        
+        return rating_data
+        
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error rating idea: {str(e)}")
+        logger.error(f"Error rating idea: {e}")
+        raise HTTPException(status_code=503, detail=str(e))
